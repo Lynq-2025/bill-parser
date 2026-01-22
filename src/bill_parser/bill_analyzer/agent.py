@@ -1,20 +1,52 @@
-from langchain.agents import create_agent
 from langchain_google_genai import ChatGoogleGenerativeAI
-
-from bill_parser.ocr_core.extractor import extract_text_from_image
-
-
-def get_ocr_text(image_path: str) -> str:
-    # TODO: make this good for langchain to be used as tool
-    """Extract the text from a bill/receipt using OCR."""
-    return extract_text_from_image(image_path)
+from langchain_core.messages import HumanMessage, SystemMessage
 
 
 def build_bill_agent():
-    llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
-
-    return create_agent(
-        model=llm,
-        tools=[get_ocr_text],
-        system_prompt="You are a helpful assistant that extracts and analyzes bills from uploaded files.",
+    """Build a simple Gemini chat model for bill processing."""
+    
+    import os
+    
+    api_key = os.getenv("GOOGLE_API_KEY")
+    if not api_key:
+        raise ValueError("GOOGLE_API_KEY environment variable not set!")
+    print(f"Using API key")
+    
+    llm = ChatGoogleGenerativeAI(
+        model="gemini-2.5-flash",
+        temperature=0,
+        convert_system_message_to_human=True
     )
+    
+    return llm
+
+
+def process_bill_with_llm(ocr_text: str) -> str:    
+    llm = build_bill_agent()
+    
+    messages = [
+        SystemMessage(content="""You are a helpful assistant that analyzes bills and receipts.
+Your job is to extract structured information from OCR text.
+
+Extract the following information:
+- merchant/store name
+- date of purchase
+- total amount
+- individual line items (if available)
+
+Format your response as clean JSON with these fields:
+{
+  "merchant": "...",
+  "date": "...",
+  "total": "...",
+  "items": [{"name": "...", "unit_price": "...", "quantity": "...", "total_price": "..."}]
+}"""),
+        HumanMessage(content=f"""Analyze this OCR text from a bill and extract structured information.
+
+OCR TEXT:
+{ocr_text}
+""")
+    ]
+    
+    response = llm.invoke(messages)
+    return response.content

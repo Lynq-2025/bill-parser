@@ -8,6 +8,10 @@ dependencies = [
     "google-auth-oauthlib>=1.2.4",
     "langchain>=1.2.4",
     "langchain-google-genai>=4.2.0",
+    "numpy<2",
+    "opencv-python>=4.11.0.86",
+    "pillow>=12.1.0",
+    "pytesseract>=0.3.13",
     "python-dotenv>=1.2.1",
 ]
 
